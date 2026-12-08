@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: Sintaxe
+        run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Banco e rotas (SQLite)
+        run: |
+          cp .env.example .env
+          sed -i 's/^COOKIE_SEGURO=1/COOKIE_SEGURO=0/' .env
+          php bin/criar-banco.php
+          php bin/dados-demo.php
+          SENHA_NOVA='senha-de-teste-ci' php bin/criar-usuario.php "CI" ci@exemplo.test
+          php -S 127.0.0.1:8080 -t public public/index.php > /tmp/php.log 2>&1 &
+          sleep 1
+          H='-H X-Requested-With:backoffice-qa -H Content-Type:application/json'
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8080/api/apps)" = 401
+          curl -sf -c cj $H -d '{"email":"ci@exemplo.test","senha":"senha-de-teste-ci"}' localhost:8080/api/auth/entrar
+          curl -sf -b cj localhost:8080/api/apps | grep -q '"uptime30d"'
+          curl -sf -b cj localhost:8080/api/incidentes | grep -q '"incidentes"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cj -H Content-Type:application/json -d '{}' localhost:8080/api/execucoes)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cj $H -d '{"tag":"; rm -rf /","branch":"main"}' localhost:8080/api/execucoes)" = 422
