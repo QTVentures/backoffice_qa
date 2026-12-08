@@ -1,0 +1,8 @@
+{
+  "_comentario": "Aplicações monitoradas pelo workflow de uptime. id não muda depois de criado (é a chave do histórico). textoEsperado é opcional.",
+  "apps": [
+    { "id": "brcpix", "nome": "BrcPix", "url": "https://brcpix.to", "limiteLentoMs": 3000 },
+    { "id": "globaldex", "nome": "GlobalDex Banking", "url": "https://banking.globaldex.io", "limiteLentoMs": 3000 },
+    { "id": "n2market", "nome": "N2 Market", "url": "https://n2.market", "limiteLentoMs": 3000 }
+  ]
+}
