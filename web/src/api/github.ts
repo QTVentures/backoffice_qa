@@ -1,6 +1,6 @@
-import { CATALOGO, GITHUB } from '../config/ambiente';
+import { BRANCHES_PREFERIDOS, GITHUB, PRODUTOS } from '../config/ambiente';
 import { ErroApi } from './erro';
-import type { App, Catalogo, Credenciais, DiaUptime, Execucao, Incidente, NovaExecucao, PontoLatencia, StatusApp, Usuario } from './tipos';
+import type { App, CatalogoCasos, Caso, Credenciais, DiaUptime, Execucao, Incidente, NovaExecucao, PontoLatencia, StatusApp, Usuario } from './tipos';
 
 /*
  * Fonte de dados do GitHub Pages: o navegador fala direto com a API do GitHub usando o token
@@ -181,11 +181,17 @@ interface RunGithub {
   html_url: string;
 }
 
-/** O e2e.yml dá nome ao run com o filtro ("E2E · <grep>"); daqui tiramos as tags para mostrar. */
+/**
+ * O e2e.yml dá nome ao run manual com o filtro ("E2E · <grep>"). Mostramos o que dá para ler:
+ * as tags (@brcpix @smoke) ou, num caso só, o título dele sem as barras do regex.
+ */
 function filtroDoTitulo(run: RunGithub): string | null {
   if (run.event !== 'workflow_dispatch') return '@regressivo';
-  const tags = run.display_title.match(/@[\w-]+/g);
-  return tags ? [...new Set(tags)].join(' ') : null;
+  const grep = run.display_title.replace(/^E2E · /, '');
+  if (!grep || grep === run.display_title) return null;
+  if (grep.startsWith('(?=')) return [...new Set(grep.match(/@[\w-]+/g) ?? [])].join(' ') || null;
+  if (/^@[\w-]+$/.test(grep)) return grep;
+  return grep.replace(/\\(.)/g, '$1');
 }
 
 function montarExecucao(r: RunGithub): Execucao {
@@ -213,14 +219,20 @@ function montarExecucao(r: RunGithub): Execucao {
   };
 }
 
+const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Playwright usa o --grep como regex. Um caso: o título completo, escapado. Produto inteiro: a tag
+ * do produto e, se houver, a tag da suíte (lookaheads exigem as duas, em qualquer ordem).
+ * O workflow passa o valor por variável de ambiente, então nada aqui vira comando de shell.
+ */
 function montarFiltro(nova: NovaExecucao): string {
-  const tag = CATALOGO.tags.find((t) => t.tag === nova.tag);
-  if (!tag) throw new ErroApi(422, 'Suíte inválida.');
-  if (nova.produto === null) return tag.tag;
-  const produto = CATALOGO.produtos.find((p) => p.id === nova.produto);
+  if (nova.caso) return escapar(nova.caso);
+  const produto = PRODUTOS.find((p) => p.id === nova.produto);
   if (!produto) throw new ErroApi(422, 'Produto inválido.');
-  // Playwright usa o --grep como regex: os lookaheads exigem as duas tags, em qualquer ordem.
-  return `(?=.*${produto.tag})(?=.*${tag.tag})`;
+  if (!nova.tag) return produto.tag;
+  if (!/^@[\w-]+$/.test(nova.tag)) throw new ErroApi(422, 'Tag inválida.');
+  return `(?=.*${produto.tag})(?=.*${nova.tag})`;
 }
 
 // ---------- Fonte ----------
@@ -254,13 +266,26 @@ export const apiGithub = {
     };
   },
 
-  catalogo: async (): Promise<Catalogo> => {
-    const branches = await gh<{ name: string }[]>(`/repos/${GITHUB.repoTestes}/branches?per_page=100`);
+  casos: async (): Promise<CatalogoCasos> => {
+    const [branches, lista] = await Promise.all([
+      gh<{ name: string }[]>(`/repos/${GITHUB.repoTestes}/branches?per_page=100`),
+      gh<{ geradoEm: string; produtos: CatalogoCasos['produtos']; casos: Caso[] }>(
+        `/repos/${GITHUB.repoDados}/contents/${GITHUB.arquivoCasos}?ref=${GITHUB.branchCasos}`,
+        {},
+        undefined,
+        'application/vnd.github.raw+json',
+      ).catch((e) => {
+        // Antes do primeiro run do workflow Casos o arquivo não existe.
+        if (e instanceof ErroApi && e.status === 404) return null;
+        throw e;
+      }),
+    ]);
     const nomes = branches.map((b) => b.name);
-    const preferidos = CATALOGO.branchesPreferidos.filter((b) => nomes.includes(b));
+    const preferidos = BRANCHES_PREFERIDOS.filter((b) => nomes.includes(b));
     return {
-      produtos: CATALOGO.produtos,
-      tags: CATALOGO.tags,
+      geradoEm: lista?.geradoEm ?? null,
+      produtos: lista?.produtos ?? PRODUTOS,
+      casos: lista?.casos ?? [],
       branches: [...preferidos, ...nomes.filter((n) => !preferidos.includes(n)).sort()],
     };
   },

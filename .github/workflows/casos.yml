@@ -1,0 +1,71 @@
+name: Casos de teste
+
+# Lista os casos de teste do automation_qa (playwright --list) e grava casos.json no branch
+# dados-casos, que a tela de Execuções do Testa Aí lê. Nada de teste é executado aqui.
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch do automation_qa a listar'
+        required: false
+        default: 'develop'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: casos
+  cancel-in-progress: false
+
+jobs:
+  listar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: monitor
+
+      - uses: actions/checkout@v4
+        with:
+          repository: QTVentures/automation_qa
+          ref: ${{ github.event.inputs.ref || 'develop' }}
+          path: automation_qa
+          # Se o automation_qa virar privado, crie o secret AUTOMATION_QA_TOKEN (token com Contents: Read).
+          token: ${{ secrets.AUTOMATION_QA_TOKEN || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: automation_qa/package-lock.json
+
+      - run: npm ci
+        working-directory: automation_qa
+
+      - name: Listar casos
+        working-directory: automation_qa
+        run: npx playwright test --list --reporter=json > ../lista.json
+        env:
+          # Só para o config incluir todas as suítes na listagem. Nenhum teste roda e nenhum login acontece.
+          BRCPIX_PADRAO_EMAIL: listagem
+          BRCPIX_PADRAO_SENHA: listagem
+          GLOBALDEX_PADRAO_EMAIL: listagem
+          GLOBALDEX_PADRAO_SENHA: listagem
+          GLOBALDEX_PADRAO_TOTP_SECRET: JBSWY3DPEHPK3PXP
+          PW_SILENCIAR_AVISOS: '1'
+
+      - name: Montar casos.json
+        run: node monitor/listar-casos.mjs lista.json casos.json
+
+      - name: Gravar no branch dados-casos
+        run: |
+          mkdir dados && cp casos.json dados/ && cd dados
+          git init -q -b dados-casos
+          git config user.name "testa-ai-casos"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git add -A && git commit -q -m "Casos $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push -q --force origin dados-casos && break || sleep 5; done

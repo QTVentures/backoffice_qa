@@ -48,7 +48,9 @@ jobs:
           curl -sf -b cj localhost:8080/api/apps | grep -q '"uptime30d"'
           curl -sf -b cj localhost:8080/api/incidentes | grep -q '"incidentes"'
           test "$(curl -s -o /dev/null -w '%{http_code}' -b cj -H Content-Type:application/json -d '{}' localhost:8080/api/execucoes)" = 403
-          test "$(curl -s -o /dev/null -w '%{http_code}' -b cj $H -d '{"tag":"; rm -rf /","branch":"main"}' localhost:8080/api/execucoes)" = 422
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cj $H -d '{"produto":"brcpix","tag":"; rm -rf /","branch":"main"}' localhost:8080/api/execucoes)" = 422
+          test "$(curl -s -o /dev/null -w '%{http_code}' -b cj $H -d '{"produto":"brcpix","caso":"; rm -rf /","branch":"main"}' localhost:8080/api/execucoes)" = 422
+          curl -sf -b cj localhost:8080/api/casos | grep -q '"casos"'
 
   monitor:
     runs-on: ubuntu-latest
