@@ -1,10 +1,10 @@
-import type { App, Catalogo, Execucao, Incidente, NovaExecucao, PontoLatencia, Usuario } from './tipos';
+import type { App, Catalogo, Credenciais, Execucao, Incidente, NovaExecucao, PontoLatencia, Usuario } from './tipos';
+import { MODO } from '../config/ambiente';
+import { apiGithub } from './github';
 
-export class ErroApi extends Error {
-  constructor(public status: number, mensagem: string) {
-    super(mensagem);
-  }
-}
+import { ErroApi } from './erro';
+
+export { ErroApi };
 
 async function chamar<T>(caminho: string, init: RequestInit = {}): Promise<T> {
   const resposta = await fetch(`/api${caminho}`, {
@@ -27,9 +27,13 @@ async function chamar<T>(caminho: string, init: RequestInit = {}): Promise<T> {
 const enviar = <T>(caminho: string, dados?: unknown) =>
   chamar<T>(caminho, { method: 'POST', body: JSON.stringify(dados ?? {}) });
 
-export const api = {
+/** API PHP (api/), para a hospedagem na HostGator. */
+export const apiPhp = {
   eu: () => chamar<{ usuario: Usuario }>('/auth/eu'),
-  entrar: (email: string, senha: string) => enviar<{ usuario: Usuario }>('/auth/entrar', { email, senha }),
+  entrar: (c: Credenciais) => {
+    if (!('email' in c)) throw new ErroApi(400, 'Este servidor usa e-mail e senha.');
+    return enviar<{ usuario: Usuario }>('/auth/entrar', { email: c.email, senha: c.senha });
+  },
   sair: () => enviar<void>('/auth/sair'),
 
   apps: () => chamar<{ apps: App[] }>('/apps'),
@@ -39,5 +43,8 @@ export const api = {
   catalogo: () => chamar<Catalogo>('/catalogo'),
   execucoes: () => chamar<{ execucoes: Execucao[] }>('/execucoes'),
   disparar: (nova: NovaExecucao) => enviar<{ ok: true }>('/execucoes', nova),
-  urlRelatorio: (id: number) => `/api/execucoes/${id}/relatorio/`,
 };
+
+export type FonteDeDados = typeof apiPhp;
+
+export const api: FonteDeDados = MODO === 'api' ? apiPhp : apiGithub;

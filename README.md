@@ -2,18 +2,22 @@
 
 **Testa Aí** é o backoffice do **Squad QA**: uptime das aplicações com histórico e alerta, e disparo/acompanhamento dos testes E2E do [`automation_qa`](https://github.com/qtventures/automation_qa) pela tela, com o relatório do Playwright.
 
-- Arquitetura e escopo da V1: [`docs/arquitetura.md`](docs/arquitetura.md)
+- **Hoje no ar pelo GitHub Pages**: o front fala direto com a API do GitHub (token de cada QA) e o uptime roda num workflow agendado. Veja [`docs/github-pages.md`](docs/github-pages.md).
+- Arquitetura completa (com a API PHP para a HostGator) e escopo da V1: [`docs/arquitetura.md`](docs/arquitetura.md)
 - Deploy na HostGator: [`docs/deploy-hostgator.md`](docs/deploy-hostgator.md)
 
 ## Estrutura
 
 ```
-web/                    front (React + TypeScript + Vite), vira arquivos estáticos no public_html
+web/                    front (React + TypeScript + Vite), vira arquivos estáticos (Pages ou public_html)
+├── src/config/         modo (github | api), repositórios e catálogo de suítes
+├── src/api/github.ts   fonte de dados direto da API do GitHub (modo github)
 ├── src/api/            cliente da API, tipos (contrato) e sessão
 ├── src/componentes/    layout, selos de status, barras de uptime, gráfico de latência
 ├── src/paginas/        Login, Visão geral, Uptime, Execuções
 └── src/estilos/        tema escuro (tokens de cor em :root)
 
+monitor/                checagem de uptime rodada pelo workflow Uptime (apps.json + verificar.mjs)
 api/                    API em PHP 8.1+ sem dependências (roda em qualquer plano da HostGator)
 ├── public/index.php    rotas /api/*
 ├── src/                Auth, Uptime, Checagem, Execucoes, GitHub, Alertas, Db, Config
@@ -39,7 +43,8 @@ php -S localhost:8080 -t public public/index.php
 # Front (outro terminal)
 cd web
 npm install
-npm run dev                     # http://localhost:5173, /api vai para o PHP
+VITE_MODO=api npm run dev       # http://localhost:5173, /api vai para o PHP
+npm run dev                     # modo GitHub: entra com token e lê o automation_qa de verdade
 ```
 
 Para ver execuções reais, coloque um `GITHUB_TOKEN` no `api/.env` (fine-grained, só no `automation_qa`, Actions: read and write). Para rodar uma checagem de uptime de verdade: `php cron/a-cada-5-minutos.php`.

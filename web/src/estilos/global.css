@@ -285,6 +285,12 @@ select.entrada { appearance: none; padding-right: 32px; background-image: url("d
 .login-divisor { border: 0; border-top: 1px solid var(--borda); margin: 24px 0 16px; }
 .login-rodape { text-align: center; color: var(--texto-3); font-size: 13px; margin: 0; }
 .entrada::placeholder { color: var(--texto-3); }
+.caixa { display: flex; align-items: center; gap: 8px; color: var(--texto-2); font-size: 13px; margin: -4px 0 16px; cursor: pointer; }
+.caixa input { accent-color: var(--marca); width: 16px; height: 16px; }
+.login-ajuda { color: var(--texto-2); font-size: 13px; }
+.login-ajuda summary { cursor: pointer; color: var(--texto); font-weight: 500; text-align: center; }
+.login-ajuda ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.login-ajuda a { color: #a9a6ff; text-decoration: underline; }
 
 @media (max-width: 1100px) {
   .grade-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }

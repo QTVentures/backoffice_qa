@@ -49,3 +49,15 @@ jobs:
           curl -sf -b cj localhost:8080/api/incidentes | grep -q '"incidentes"'
           test "$(curl -s -o /dev/null -w '%{http_code}' -b cj -H Content-Type:application/json -d '{}' localhost:8080/api/execucoes)" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' -b cj $H -d '{"tag":"; rm -rf /","branch":"main"}' localhost:8080/api/execucoes)" = 422
+
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Checagem de uptime (sem gravar)
+        run: |
+          node monitor/verificar.mjs /tmp/uptime.json
+          node -e "const d=require('/tmp/uptime.json'); if(!d.apps.length||!Object.keys(d.checagens).length) process.exit(1)"

@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSessao } from '../api/Sessao';
 import { Icone, type NomeIcone } from '../componentes/Icone';
 import { RedeAnimada } from '../componentes/RedeAnimada';
+import { GITHUB, MODO } from '../config/ambiente';
 
 // Blocos coloridos na grade do topo (coluna, linha, cor, ícone), como na referência de login.
 const BLOCOS: { col: number; lin: number; tom: string; icone: NomeIcone; atraso: number }[] = [
@@ -21,7 +22,10 @@ export function Login() {
   const local = useLocation();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [token, setToken] = useState('');
+  const [lembrar, setLembrar] = useState(true);
   const [verSenha, setVerSenha] = useState(false);
+  const porToken = MODO === 'github';
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -32,7 +36,7 @@ export function Login() {
     setErro(null);
     setEnviando(true);
     try {
-      await entrar(email.trim(), senha);
+      await entrar(porToken ? { token, lembrar } : { email: email.trim(), senha });
       navegar((local.state as { de?: string } | null)?.de ?? '/', { replace: true });
     } catch (err) {
       setErro(err instanceof Error ? err.message : 'Não foi possível entrar.');
@@ -62,24 +66,56 @@ export function Login() {
         <h1>Entrar no Testa Aí</h1>
         <p className="sub">Backoffice do Squad QA</p>
         {erro && <div className="aviso erro" role="alert">{erro}</div>}
-        <div className="campo">
-          <label htmlFor="email">E-mail</label>
-          <input id="email" className="entrada" type="email" autoComplete="username" placeholder="voce@empresa.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div className="campo">
-          <label htmlFor="senha">Senha</label>
-          <div className="entrada-com-acao">
-            <input id="senha" className="entrada" type={verSenha ? 'text' : 'password'} autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-            <button type="button" className="acao-entrada" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={verSenha}>
-              <Icone nome={verSenha ? 'olhoFechado' : 'olho'} tamanho={17} />
-            </button>
+        {porToken ? (
+          <>
+            <div className="campo">
+              <label htmlFor="token">Token do GitHub</label>
+              <div className="entrada-com-acao">
+                <input id="token" className="entrada mono" type={verSenha ? 'text' : 'password'} autoComplete="off" spellCheck={false} placeholder="github_pat_…" required value={token} onChange={(e) => setToken(e.target.value)} />
+                <button type="button" className="acao-entrada" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Esconder token' : 'Mostrar token'} aria-pressed={verSenha}>
+                  <Icone nome={verSenha ? 'olhoFechado' : 'olho'} tamanho={17} />
+                </button>
+              </div>
+            </div>
+            <label className="caixa">
+              <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
+              Lembrar neste navegador
+            </label>
+          </>
+        ) : (
+          <>
+          <div className="campo">
+            <label htmlFor="email">E-mail</label>
+            <input id="email" className="entrada" type="email" autoComplete="username" placeholder="voce@empresa.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
-        </div>
-        <button className="botao primario largo" disabled={enviando || !email || !senha}>
+          <div className="campo">
+            <label htmlFor="senha">Senha</label>
+            <div className="entrada-com-acao">
+              <input id="senha" className="entrada" type={verSenha ? 'text' : 'password'} autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
+              <button type="button" className="acao-entrada" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={verSenha}>
+                <Icone nome={verSenha ? 'olhoFechado' : 'olho'} tamanho={17} />
+              </button>
+            </div>
+          </div>
+          </>
+        )}
+        <button className="botao primario largo" disabled={enviando || (porToken ? !token : !email || !senha)}>
           {enviando ? 'Entrando…' : 'Entrar'}
         </button>
         <hr className="login-divisor" />
-        <p className="login-rodape">Acesso só para o Squad QA. Sem conta ou esqueceu a senha? Fale com o administrador.</p>
+        {porToken ? (
+          <details className="login-ajuda">
+            <summary>Como gerar o token</summary>
+            <ol>
+              <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noreferrer">GitHub → Fine-grained token</a>.</li>
+              <li>Em <em>Resource owner</em>, escolha <strong>{GITHUB.repoTestes.split('/')[0]}</strong> e dê acesso só a <strong>{GITHUB.repoTestes.split('/')[1]}</strong> e <strong>{GITHUB.repoDados.split('/')[1]}</strong>.</li>
+              <li>Permissões: <strong>Actions: Read and write</strong> e <strong>Contents: Read-only</strong>.</li>
+              <li>Gere, copie e cole aqui. O token fica só neste navegador e é usado direto com o GitHub.</li>
+            </ol>
+          </details>
+        ) : (
+          <p className="login-rodape">Acesso só para o Squad QA. Sem conta ou esqueceu a senha? Fale com o administrador.</p>
+        )}
       </form>
     </div>
   );
