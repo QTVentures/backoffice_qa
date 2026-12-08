@@ -11,18 +11,15 @@ export const GITHUB = {
   repoDados: 'QTVentures/backoffice_qa',
   branchDados: 'dados-uptime',
   arquivoUptime: 'uptime.json',
+  // O workflow Casos grava a lista de casos de teste aqui.
+  branchCasos: 'dados-casos',
+  arquivoCasos: 'casos.json',
 };
 
-// Mesmo catálogo de api/config/catalogo.php. Só estes valores viram filtro de execução.
-export const CATALOGO = {
-  produtos: [
-    { id: 'brcpix', nome: 'BrcPix', tag: '@brcpix' },
-    { id: 'globaldex', nome: 'GlobalDex', tag: '@globaldex' },
-  ],
-  tags: [
-    { tag: '@smoke', descricao: 'caminhos felizes críticos' },
-    { tag: '@regressivo', descricao: 'regressivo completo' },
-    { tag: '@stage', descricao: 'fumaça com login real no stage' },
-  ],
-  branchesPreferidos: ['develop', 'main'],
-};
+// Produtos e tags de produto (mesmos de api/config/catalogo.php e monitor/listar-casos.mjs).
+export const PRODUTOS = [
+  { id: 'brcpix', nome: 'BrcPix', tag: '@brcpix' },
+  { id: 'globaldex', nome: 'GlobalDex', tag: '@globaldex' },
+];
+
+export const BRANCHES_PREFERIDOS = ['develop', 'main'];

@@ -1,4 +1,4 @@
-import type { App, Catalogo, Credenciais, Execucao, Incidente, NovaExecucao, PontoLatencia, Usuario } from './tipos';
+import type { App, CatalogoCasos, Credenciais, Execucao, Incidente, NovaExecucao, PontoLatencia, Usuario } from './tipos';
 import { MODO } from '../config/ambiente';
 import { apiGithub } from './github';
 
@@ -40,7 +40,7 @@ export const apiPhp = {
   latencia: (appId: number, horas = 24) => chamar<{ pontos: PontoLatencia[] }>(`/apps/${appId}/latencia?horas=${horas}`),
   incidentes: () => chamar<{ incidentes: Incidente[] }>('/incidentes'),
 
-  catalogo: () => chamar<Catalogo>('/catalogo'),
+  casos: () => chamar<CatalogoCasos>('/casos'),
   execucoes: () => chamar<{ execucoes: Execucao[] }>('/execucoes'),
   disparar: (nova: NovaExecucao) => enviar<{ ok: true }>('/execucoes', nova),
 };
