@@ -3,9 +3,11 @@
 export interface Usuario {
   id: number;
   nome: string;
-  email: string;
+  email: string; // no modo GitHub, é o login do GitHub
   papel: 'qa' | 'admin';
 }
+
+export type Credenciais = { email: string; senha: string } | { token: string; lembrar: boolean };
 
 export type StatusApp = 'no_ar' | 'lento' | 'fora' | 'sem_dados';
 
@@ -63,6 +65,7 @@ export interface Execucao {
   resumo: ResumoTestes | null;
   urlGithub: string;
   relatorioDisponivel: boolean;
+  urlRelatorio: string; // API PHP: relatório servido atrás do login; GitHub: página do run com os artifacts
 }
 
 export interface Catalogo {

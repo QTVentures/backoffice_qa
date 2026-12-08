@@ -1,0 +1,54 @@
+name: Uptime
+
+# Checa as aplicações de monitor/apps.json e grava o histórico em uptime.json no branch
+# dados-uptime, que o Testa Aí lê. O agendamento do GitHub pode atrasar alguns minutos.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: monitor
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Branch de dados
+        run: |
+          git config --global user.name "testa-ai-uptime"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin dados-uptime >/dev/null; then
+            git clone --depth 1 --branch dados-uptime "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dados
+          else
+            mkdir dados && cd dados && git init -q -b dados-uptime
+            git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+            echo "Histórico de uptime gravado pelo workflow Uptime. Não edite à mão." > README.md
+          fi
+
+      - name: Checar aplicações
+        run: node monitor/verificar.mjs dados/uptime.json
+        env:
+          ALERTA_WEBHOOK_URL: ${{ secrets.ALERTA_WEBHOOK_URL }}
+          ALERTA_WEBHOOK_TIPO: ${{ vars.ALERTA_WEBHOOK_TIPO || 'slack' }}
+
+      - name: Gravar histórico
+        working-directory: dados
+        run: |
+          git add -A
+          # Um commit só, sempre substituído: o branch não cresce a cada 5 minutos.
+          git commit -q --amend -m "Uptime $(date -u +%FT%TZ)" 2>/dev/null || git commit -q -m "Uptime $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push -q --force origin dados-uptime && break || sleep 5; done

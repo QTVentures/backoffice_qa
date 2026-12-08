@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { api, ErroApi } from './cliente';
-import type { Usuario } from './tipos';
+import type { Credenciais, Usuario } from './tipos';
 
 interface ValorSessao {
   usuario: Usuario | null;
   carregando: boolean;
-  entrar: (email: string, senha: string) => Promise<void>;
+  entrar: (credenciais: Credenciais) => Promise<void>;
   sair: () => Promise<void>;
 }
 
@@ -28,7 +28,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   const valor: ValorSessao = {
     usuario,
     carregando,
-    entrar: async (email, senha) => setUsuario((await api.entrar(email, senha)).usuario),
+    entrar: async (credenciais) => setUsuario((await api.entrar(credenciais)).usuario),
     sair: async () => {
       await api.sair().catch(() => undefined);
       setUsuario(null);

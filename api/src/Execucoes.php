@@ -51,6 +51,7 @@ final class Execucoes
                 ] : null,
                 'urlGithub' => $r['html_url'],
                 'relatorioDisponivel' => $r['status'] === 'completed' && strtotime($r['created_at']) > time() - 14 * 86400,
+                'urlRelatorio' => "/api/execucoes/{$r['id']}/relatorio/",
             ];
         }, $runs);
     }
