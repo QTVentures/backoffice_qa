@@ -100,7 +100,7 @@ export function Execucoes() {
               <tr>
                 <th>Execução</th>
                 <th>Status</th>
-                <th>Resultado</th>
+                <th className="ocultar-mobile">Resultado</th>
                 <th className="ocultar-mobile">Origem</th>
                 <th className="num ocultar-mobile">Duração</th>
                 <th className="num">Relatório</th>
@@ -116,7 +116,7 @@ export function Execucoes() {
                     </div>
                   </td>
                   <td><SeloExecucao status={e.status} /></td>
-                  <td><ResumoTestes resumo={e.resumo} /></td>
+                  <td className="ocultar-mobile"><ResumoTestes resumo={e.resumo} /></td>
                   <td className="medio sem-quebra ocultar-mobile">{ORIGEM[e.origem]}</td>
                   <td className="num mono ocultar-mobile">{duracao(e.duracaoS)}</td>
                   <td className="num">
