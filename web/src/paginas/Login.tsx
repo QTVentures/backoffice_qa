@@ -1,27 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSessao } from '../api/Sessao';
-import { Icone } from '../componentes/Icone';
+import { Icone, type NomeIcone } from '../componentes/Icone';
+import { RedeAnimada } from '../componentes/RedeAnimada';
 
-// Rede decorativa do lado esquerdo, no espírito do mapa de nós da referência.
-const NOS = [
-  [120, 140, 5], [260, 90, 9], [380, 180, 14], [210, 260, 7], [470, 110, 6], [520, 290, 11],
-  [330, 360, 8], [140, 380, 6], [440, 430, 5], [590, 200, 7], [250, 470, 9], [560, 420, 6],
-] as const;
-const LIGACOES = [[0, 1], [1, 2], [2, 3], [1, 4], [2, 5], [3, 6], [6, 7], [6, 8], [5, 9], [4, 9], [6, 10], [8, 11], [5, 11], [2, 6], [3, 0]];
-
-function Rede() {
-  return (
-    <svg className="login-rede" viewBox="0 0 700 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      {LIGACOES.map(([a, b], i) => (
-        <line key={i} x1={NOS[a][0]} y1={NOS[a][1]} x2={NOS[b][0]} y2={NOS[b][1]} stroke="#9a9ba6" strokeOpacity="0.18" />
-      ))}
-      {NOS.map(([x, y, r], i) => (
-        <circle key={i} cx={x} cy={y} r={r} fill={i % 3 === 0 ? '#3fcfa8' : i % 3 === 1 ? '#6f6bd8' : '#5b8fc4'} fillOpacity={0.55} stroke="#050608" strokeWidth={2} />
-      ))}
-    </svg>
-  );
-}
+// Blocos coloridos na grade do topo (coluna, linha, cor, ícone), como na referência de login.
+const BLOCOS: { col: number; lin: number; tom: string; icone: NomeIcone; atraso: number }[] = [
+  { col: 2, lin: 0, tom: 'verde', icone: 'ok', atraso: 0 },
+  { col: 5, lin: 2, tom: 'indigo', icone: 'relatorio', atraso: 1.2 },
+  { col: 6, lin: 3, tom: 'azul', icone: 'execucoes', atraso: 2.1 },
+  { col: 11, lin: 1, tom: 'indigo', icone: 'uptime', atraso: 0.6 },
+  { col: 12, lin: 2, tom: 'verde', icone: 'instavel', atraso: 1.7 },
+  { col: 15, lin: 0, tom: 'vermelho', icone: 'alerta', atraso: 2.6 },
+];
+const BRILHOS = [{ col: 8, lin: 0 }, { col: 9, lin: 2 }, { col: 14, lin: 1 }, { col: 3, lin: 3 }];
 
 export function Login() {
   const { usuario, entrar } = useSessao();
@@ -29,6 +21,7 @@ export function Login() {
   const local = useLocation();
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [verSenha, setVerSenha] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -50,36 +43,44 @@ export function Login() {
 
   return (
     <div className="login">
-      <section className="login-arte">
-        <Rede />
-        <div className="marca" style={{ position: 'relative' }}>
-          <span className="marca-logo"><Icone nome="uptime" tamanho={16} /></span>
-          <span>Backoffice QA<small>Squad QA</small></span>
+      <div className="login-fundo" aria-hidden="true">
+        <div className="login-grade">
+          {BRILHOS.map((b, i) => (
+            <span key={i} className="login-brilho" style={{ gridColumn: b.col + 1, gridRow: b.lin + 1 }} />
+          ))}
+          {BLOCOS.map((b, i) => (
+            <span key={i} className={`login-bloco ${b.tom}`} style={{ gridColumn: b.col + 1, gridRow: b.lin + 1, animationDelay: `${b.atraso}s` }}>
+              <Icone nome={b.icone} tamanho={22} />
+            </span>
+          ))}
         </div>
-        <div style={{ position: 'relative' }}>
-          <h2>Uptime das aplicações e testes E2E num lugar só.</h2>
-          <p>Acompanhe quem está no ar, dispare o regressivo e abra o relatório do Playwright sem sair da tela.</p>
+        <RedeAnimada />
+      </div>
+
+      <form className="login-cartao" onSubmit={enviar} noValidate>
+        <div className="login-logo"><Icone nome="uptime" tamanho={20} /></div>
+        <h1>Entrar no Testa Aí</h1>
+        <p className="sub">Backoffice do Squad QA</p>
+        {erro && <div className="aviso erro" role="alert">{erro}</div>}
+        <div className="campo">
+          <label htmlFor="email">E-mail</label>
+          <input id="email" className="entrada" type="email" autoComplete="username" placeholder="voce@empresa.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-      </section>
-      <section className="login-form">
-        <form onSubmit={enviar} noValidate>
-          <h1>Entrar</h1>
-          <p className="sub">Acesso restrito ao Squad QA.</p>
-          {erro && <div className="aviso erro" role="alert">{erro}</div>}
-          <div className="campo">
-            <label htmlFor="email">E-mail</label>
-            <input id="email" className="entrada" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <div className="campo">
+          <label htmlFor="senha">Senha</label>
+          <div className="entrada-com-acao">
+            <input id="senha" className="entrada" type={verSenha ? 'text' : 'password'} autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
+            <button type="button" className="acao-entrada" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={verSenha}>
+              <Icone nome={verSenha ? 'olhoFechado' : 'olho'} tamanho={17} />
+            </button>
           </div>
-          <div className="campo">
-            <label htmlFor="senha">Senha</label>
-            <input id="senha" className="entrada" type="password" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-          </div>
-          <button className="botao primario largo" disabled={enviando || !email || !senha}>
-            <Icone nome="cadeado" />
-            {enviando ? 'Entrando…' : 'Entrar'}
-          </button>
-        </form>
-      </section>
+        </div>
+        <button className="botao primario largo" disabled={enviando || !email || !senha}>
+          {enviando ? 'Entrando…' : 'Entrar'}
+        </button>
+        <hr className="login-divisor" />
+        <p className="login-rodape">Acesso só para o Squad QA. Sem conta ou esqueceu a senha? Fale com o administrador.</p>
+      </form>
     </div>
   );
 }

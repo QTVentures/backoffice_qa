@@ -215,19 +215,52 @@ select.entrada { appearance: none; padding-right: 32px; background-image: url("d
 .resumo-testes svg { width: 12px; height: 12px; }
 
 /* ---------- Login ---------- */
-.login { min-height: 100%; display: grid; grid-template-columns: 1.1fr 1fr; }
-.login-arte {
-  position: relative; overflow: hidden; padding: 40px; display: flex; flex-direction: column; justify-content: space-between;
-  border-right: 1px solid var(--borda);
-  background: radial-gradient(700px 400px at 30% 30%, rgba(45, 44, 81, 0.7), transparent 70%), radial-gradient(600px 400px at 80% 90%, rgba(39, 62, 58, 0.6), transparent 70%), var(--superficie-1);
+.login { position: relative; min-height: 100%; display: grid; justify-items: center; align-content: start; padding: 0 20px 48px; overflow: hidden; }
+.login-fundo {
+  position: absolute; inset: 0 0 auto 0; height: 520px; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 70% 100% at 50% 0%, #000 35%, transparent 80%);
 }
-.login-arte h2 { font-size: 30px; letter-spacing: -0.03em; line-height: 1.15; margin: 0 0 10px; max-width: 420px; }
-.login-arte p { color: var(--texto-2); max-width: 400px; margin: 0; }
-.login-rede { position: absolute; inset: 0; opacity: 0.9; pointer-events: none; }
-.login-form { display: grid; place-items: center; padding: 40px; }
-.login-form form { width: 100%; max-width: 360px; }
-.login-form h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.02em; }
-.login-form .sub { color: var(--texto-2); margin: 0 0 26px; }
+.login-grade {
+  position: absolute; left: 50%; top: 0; transform: translateX(-50%);
+  display: grid; grid-template-columns: repeat(16, 64px); grid-template-rows: repeat(6, 64px);
+  background-image: linear-gradient(var(--borda) 1px, transparent 1px), linear-gradient(90deg, var(--borda) 1px, transparent 1px);
+  background-size: 64px 64px;
+  border-right: 1px solid var(--borda);
+}
+.login-brilho { background: linear-gradient(180deg, rgba(111, 107, 216, 0.18), transparent); }
+.login-bloco {
+  margin: 1px 0 0 1px; display: grid; place-items: center; border-radius: 12px; color: #fff;
+  animation: flutuar 6s ease-in-out infinite;
+}
+.login-bloco svg { opacity: 0.92; }
+.login-bloco.verde { background: linear-gradient(140deg, #3fcfa8, #1f6f5c); box-shadow: 0 10px 30px -10px rgba(63, 207, 168, 0.6); }
+.login-bloco.indigo { background: linear-gradient(140deg, #8a86f0, #4b47b8); box-shadow: 0 10px 30px -10px rgba(111, 107, 216, 0.7); }
+.login-bloco.azul { background: linear-gradient(140deg, #6fa6dc, #2c5a8a); box-shadow: 0 10px 30px -10px rgba(91, 143, 196, 0.6); }
+.login-bloco.vermelho { background: linear-gradient(140deg, #f0607a, #8f2d40); box-shadow: 0 10px 30px -10px rgba(240, 96, 122, 0.6); }
+@keyframes flutuar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.login-rede { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.login-cartao { position: relative; z-index: 1; width: 100%; max-width: 380px; margin-top: 300px; text-align: left; }
+.login-logo {
+  width: 44px; height: 44px; margin: 0 auto 16px; border-radius: 12px; display: grid; place-items: center; color: var(--ok);
+  background: linear-gradient(140deg, var(--marca-fundo), #1b2b33); border: 1px solid var(--borda-forte);
+  box-shadow: 0 10px 30px -12px rgba(63, 207, 168, 0.5);
+}
+.login-cartao h1 { text-align: center; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; margin: 0 0 4px; }
+.login-cartao .sub { text-align: center; color: var(--texto-2); margin: 0 0 28px; }
+.login-cartao .entrada { height: 44px; }
+.login-cartao .botao.largo { height: 46px; margin-top: 6px; }
+.entrada-com-acao { position: relative; display: flex; }
+.entrada-com-acao .entrada { flex: 1; padding-right: 44px; }
+.acao-entrada {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 34px; height: 34px; border-radius: 8px; border: 0; background: transparent; color: var(--texto-3); cursor: pointer; display: grid; place-items: center;
+}
+.acao-entrada:hover { color: var(--texto); background: var(--superficie-2); }
+.login-divisor { border: 0; border-top: 1px solid var(--borda); margin: 24px 0 16px; }
+.login-rodape { text-align: center; color: var(--texto-3); font-size: 13px; margin: 0; }
+.entrada::placeholder { color: var(--texto-3); }
 
 @media (max-width: 1100px) {
   .grade-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -239,8 +272,7 @@ select.entrada { appearance: none; padding-right: 32px; background-image: url("d
   .secao-menu, .lateral-rodape { display: none; }
   .marca { padding-bottom: 4px; }
   .principal { padding: 18px; }
-  .login { grid-template-columns: 1fr; }
-  .login-arte { display: none; }
+  .login-cartao { margin-top: 220px; }
   .ocultar-mobile { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

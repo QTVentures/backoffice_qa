@@ -1,4 +1,4 @@
-# Arquitetura do Backoffice QA
+# Arquitetura do Testa Aí (backoffice do Squad QA)
 
 Proposta para discutir antes de seguir. O que está no repositório hoje já segue esta proposta, mas tudo aqui pode mudar.
 

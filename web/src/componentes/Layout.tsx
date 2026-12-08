@@ -19,7 +19,7 @@ export function Layout() {
       <aside className="lateral">
         <div className="marca">
           <span className="marca-logo"><Icone nome="uptime" tamanho={16} /></span>
-          <span>Backoffice QA<small>Squad QA</small></span>
+          <span>Testa Aí<small>Backoffice do Squad QA</small></span>
         </div>
         <div className="secao-menu">Monitoramento</div>
         {MENU.map((m) => (

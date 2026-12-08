@@ -1,6 +1,6 @@
-# backoffice_qa
+# Testa Aí
 
-Backoffice do **Squad QA**: uptime das aplicações com histórico e alerta, e disparo/acompanhamento dos testes E2E do [`automation_qa`](https://github.com/qtventures/automation_qa) pela tela, com o relatório do Playwright.
+**Testa Aí** é o backoffice do **Squad QA**: uptime das aplicações com histórico e alerta, e disparo/acompanhamento dos testes E2E do [`automation_qa`](https://github.com/qtventures/automation_qa) pela tela, com o relatório do Playwright.
 
 - Arquitetura e escopo da V1: [`docs/arquitetura.md`](docs/arquitetura.md)
 - Deploy na HostGator: [`docs/deploy-hostgator.md`](docs/deploy-hostgator.md)

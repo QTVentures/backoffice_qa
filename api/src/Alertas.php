@@ -9,7 +9,7 @@ final class Alertas
     public static function enviar(string $titulo, string $texto): void
     {
         foreach (Config::lista('ALERTA_EMAILS') as $email) {
-            @mail($email, "[Backoffice QA] $titulo", $texto, "Content-Type: text/plain; charset=utf-8\r\n");
+            @mail($email, "[Testa Aí] $titulo", $texto, "Content-Type: text/plain; charset=utf-8\r\n");
         }
 
         $url = Config::texto('ALERTA_WEBHOOK_URL');

@@ -15,6 +15,8 @@ const caminhos = {
   pular: 'M5 12h14M13 6l6 6-6 6',
   instavel: 'M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0',
   menos: 'M5 12h14',
+  olho: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  olhoFechado: 'M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7c1.9 0 3.6-.6 5-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2',
 } as const;
 
 export type NomeIcone = keyof typeof caminhos;
