@@ -39,7 +39,7 @@ try {
     if ($caminho === '/apps') Http::json(['apps' => Uptime::apps()]);
     if (preg_match('#^/apps/(\d+)/latencia$#', $caminho, $m)) Http::json(['pontos' => Uptime::latencia((int) $m[1], (int) ($_GET['horas'] ?? 24))]);
     if ($caminho === '/incidentes') Http::json(['incidentes' => Uptime::incidentes()]);
-    if ($caminho === '/catalogo') Http::json(Config::catalogo());
+    if ($caminho === '/casos') Http::json(Execucoes::casos());
     if ($caminho === '/execucoes' && $metodo === 'GET') Http::json(['execucoes' => Execucoes::listar()]);
     if ($caminho === '/execucoes' && $metodo === 'POST') {
         Execucoes::disparar($usuario, Http::corpo());

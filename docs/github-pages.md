@@ -29,12 +29,21 @@ Se a organização exigir aprovação de tokens fine-grained, um admin aprova em
 | Login | token do GitHub de cada QA | e-mail e senha |
 | Quem disparou | login do GitHub de quem disparou | nome do QA |
 | Filtro da execução | lido do nome do run (`run-name` do e2e.yml) | gravado no banco |
+| Lista de casos | `casos.json` no branch `dados-casos`, lido direto | o cron baixa o mesmo arquivo para `api/dados/casos.json` |
 | Passou/falhou por teste | não (o navegador não baixa artifacts do GitHub por CORS) | sim |
 | Relatório do Playwright | link para os artifacts no run do GitHub | abre dentro do Testa Aí |
 | Uptime | workflow a cada 5 min (o GitHub pode atrasar) | cron do cPanel |
 | Alerta de queda | webhook (secret `ALERTA_WEBHOOK_URL`) | e-mail e/ou webhook |
 
 O front é o mesmo; o modo vem de `VITE_MODO` no build.
+
+## Execuções: produto e casos de teste
+
+A tela de Execuções mostra um produto por vez, com a lista dos casos de teste dele. Cada caso tem o botão **Rodar**, e **Rodar todos** roda o produto inteiro (ou só a tag escolhida, como `@smoke`). O branch do automation_qa fica no seletor ao lado.
+
+- A lista vem do workflow **Casos de teste** (`casos.yml`): a cada 3 horas ele faz `playwright test --list` no automation_qa (branch `develop`) e grava `casos.json` no branch `dados-casos`. Nenhum teste roda nessa etapa. Para atualizar na hora, rode o workflow em Actions.
+- Um caso roda com o título completo dele no `--grep` (escapado como regex). Produto inteiro roda com a tag do produto.
+- Se o automation_qa virar privado, crie o secret `AUTOMATION_QA_TOKEN` (Contents: Read) no backoffice_qa para o workflow conseguir clonar.
 
 ## Configuração (uma vez)
 

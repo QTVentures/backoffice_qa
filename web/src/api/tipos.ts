@@ -68,14 +68,27 @@ export interface Execucao {
   urlRelatorio: string; // API PHP: relatório servido atrás do login; GitHub: página do run com os artifacts
 }
 
-export interface Catalogo {
+export interface Caso {
+  produto: string;
+  projeto: string; // projeto do Playwright (globaldex, globaldex-stage...)
+  id: string | null; // ID do caso no plano de teste, ex.: CT-S07 ou BOL-007
+  titulo: string;
+  tituloCompleto: string; // é o que o Playwright casa no --grep
+  grupo: string; // describe do arquivo, ex.: "Boleto por digitação"
+  tags: string[];
+  arquivo: string;
+}
+
+export interface CatalogoCasos {
+  geradoEm: string | null; // null = lista ainda não gerada
   produtos: { id: string; nome: string; tag: string }[];
-  tags: { tag: string; descricao: string }[];
+  casos: Caso[];
   branches: string[];
 }
 
 export interface NovaExecucao {
-  produto: string | null; // null = todos
-  tag: string;
+  produto: string;
+  tag: string | null; // filtra por tag (@smoke...) quando não é um caso só
+  caso: string | null; // tituloCompleto de um caso: roda só ele
   branch: string;
 }
