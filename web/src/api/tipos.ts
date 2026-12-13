@@ -88,7 +88,7 @@ export interface CatalogoCasos {
 
 export interface NovaExecucao {
   produto: string;
-  tag: string | null; // filtra por tag (@smoke...) quando não é um caso só
+  tags: string[]; // tags sem @ (smoke, pix...): o caso precisa ter todas. Vazio = o produto inteiro
   caso: string | null; // tituloCompleto de um caso: roda só ele
   branch: string;
 }

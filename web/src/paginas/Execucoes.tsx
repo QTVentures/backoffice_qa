@@ -1,28 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { api } from '../api/cliente';
-import { dataHora, duracao, haQuanto } from '../api/formato';
-import type { Caso, Execucao } from '../api/tipos';
+import { haQuanto } from '../api/formato';
+import type { Caso } from '../api/tipos';
 import { useDados } from '../api/useDados';
 import { Icone } from '../componentes/Icone';
 import { Topo } from '../componentes/Layout';
-import { MODO } from '../config/ambiente';
-import { ResumoTestes } from '../componentes/ResumoTestes';
-import { SeloExecucao } from '../componentes/Selo';
+import { PRODUTOS } from '../config/ambiente';
+import { ajudaTag, nomeTag, TIPOS } from '../config/rotulos';
 
-const ORIGEM: Record<Execucao['origem'], string> = {
-  manual: 'Manual',
-  agendado: 'Agendado',
-  push: 'Push',
-  pr: 'Pull request',
-};
-
-// Tags de suíte vêm primeiro; o resto são módulos do produto, em ordem alfabética.
-const SUITES = ['smoke', 'regressivo', 'stage'];
-
-function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
+function CasosDoProduto({ produto }: { produto: string }) {
   const catalogo = useDados(() => api.casos(), 5 * 60_000);
-  const [produto, setProduto] = useState<string | null>(null);
-  const [tag, setTag] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<string | null>(null);
+  const [modulo, setModulo] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [branch, setBranch] = useState('');
   const [rodando, setRodando] = useState<string | null>(null); // título do caso, ou '*' para todos
@@ -30,17 +20,33 @@ function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
 
   const c = catalogo.dados;
   useEffect(() => {
-    if (!produto && c?.produtos.length) setProduto(c.produtos[0].id);
     if (!branch && c?.branches.length) setBranch(c.branches[0]);
-  }, [c, produto, branch]);
+  }, [c, branch]);
+  // Trocou de produto no menu: filtros e mensagens do produto anterior não valem mais.
+  useEffect(() => { setTipo(null); setModulo(null); setBusca(''); setRetorno(null); }, [produto]);
 
+  const nomeProduto = PRODUTOS.find((p) => p.id === produto)?.nome ?? produto;
   const doProduto = useMemo(() => (c?.casos ?? []).filter((x) => x.produto === produto), [c, produto]);
-  const tags = useMemo(() => [...new Set(doProduto.flatMap((x) => x.tags))].filter((t) => t !== produto).sort((a, b) => (SUITES.indexOf(a) + 1 || 99) - (SUITES.indexOf(b) + 1 || 99) || a.localeCompare(b)), [doProduto, produto]);
-  const comTag = useMemo(() => (tag ? doProduto.filter((x) => x.tags.includes(tag)) : doProduto), [doProduto, tag]);
+
+  // Tipos conhecidos (smoke, regressivo...) e módulos. Tag de módulo só entra se aparecer em 2 casos ou
+  // mais: as que aparecem uma vez são, em geral, um "@alguém" no título do teste e não uma categoria.
+  const { tipos, modulos } = useMemo(() => {
+    const contagem = new Map<string, number>();
+    for (const x of doProduto) for (const t of new Set(x.tags)) contagem.set(t, (contagem.get(t) ?? 0) + 1);
+    contagem.delete(produto);
+    const todas = [...contagem.entries()];
+    return {
+      tipos: Object.keys(TIPOS).filter((t) => contagem.has(t)).map((t) => [t, contagem.get(t)!] as const),
+      modulos: todas.filter(([t, n]) => !(t in TIPOS) && n >= 2).sort((a, b) => nomeTag(a[0]).localeCompare(nomeTag(b[0]), 'pt-BR')),
+    };
+  }, [doProduto, produto]);
+
+  const escolhidas = useMemo(() => [tipo, modulo].filter((t): t is string => !!t), [tipo, modulo]);
+  const filtrados = useMemo(() => doProduto.filter((x) => escolhidas.every((t) => x.tags.includes(t))), [doProduto, escolhidas]);
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return q ? comTag.filter((x) => `${x.id ?? ''} ${x.titulo} ${x.grupo}`.toLowerCase().includes(q)) : comTag;
-  }, [comTag, busca]);
+    return q ? filtrados.filter((x) => `${x.id ?? ''} ${x.titulo} ${x.grupo}`.toLowerCase().includes(q)) : filtrados;
+  }, [filtrados, busca]);
   const grupos = useMemo(() => {
     const mapa = new Map<string, Caso[]>();
     for (const x of visiveis) mapa.set(x.grupo || 'Sem grupo', [...(mapa.get(x.grupo || 'Sem grupo') ?? []), x]);
@@ -48,19 +54,17 @@ function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
   }, [visiveis]);
 
   async function rodar(caso: Caso | null) {
-    if (!produto) return;
     setRodando(caso ? caso.tituloCompleto : '*');
     setRetorno(null);
     try {
-      await api.disparar({ produto, tag: caso || !tag ? null : `@${tag}`, caso: caso ? caso.tituloCompleto : null, branch });
-      const nome = produtoAtual?.nome ?? produto;
+      await api.disparar({ produto, tags: caso ? [] : escolhidas, caso: caso ? caso.tituloCompleto : null, branch });
+      const quais = escolhidas.map(nomeTag).join(' + ');
       setRetorno({
         tipo: 'ok',
         texto: caso
-          ? `Caso ${caso.id ?? caso.titulo} enviado ao GitHub Actions (${branch}). Ele aparece em "Execuções recentes" em alguns segundos.`
-          : `${nome}${tag ? ` · @${tag}` : ''}: ${comTag.length} casos enviados ao GitHub Actions (${branch}). Acompanhe em "Execuções recentes".`,
+          ? `Caso ${caso.id ?? caso.titulo} enviado ao GitHub Actions (${branch}).`
+          : `${nomeProduto}${quais ? ` · ${quais}` : ''}: ${filtrados.length} casos enviados ao GitHub Actions (${branch}).`,
       });
-      aoDisparar();
     } catch (err) {
       setRetorno({ tipo: 'erro', texto: err instanceof Error ? err.message : 'Não foi possível disparar.' });
     } finally {
@@ -68,16 +72,19 @@ function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
     }
   }
 
-  const produtoAtual = c?.produtos.find((p) => p.id === produto);
+  const chip = (tag: string, n: number, atual: string | null, mudar: (t: string | null) => void) => (
+    <button key={tag} className="pilula" aria-pressed={atual === tag} title={ajudaTag(tag)} onClick={() => mudar(atual === tag ? null : tag)}>
+      {nomeTag(tag)} <span className="contagem">{n}</span>
+    </button>
+  );
 
   return (
     <section className="cartao">
       <div className="cartao-cabeca" style={{ alignItems: 'flex-start' }}>
         <div>
-          <h2>Rodar testes</h2>
+          <h2>Casos de teste · {nomeProduto}</h2>
           <span className="sub">
-            Escolha o produto e rode um caso ou todos.{' '}
-            {c?.geradoEm && <>Lista atualizada {haQuanto(c.geradoEm)}.</>}
+            Rode um caso ou todos de uma vez. {c?.geradoEm && <>Lista atualizada {haQuanto(c.geradoEm)}.</>}
           </span>
         </div>
         <div className="acoes">
@@ -85,41 +92,50 @@ function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
           <select id="branch" className="entrada compacta" value={branch} onChange={(e) => setBranch(e.target.value)} title="Branch do automation_qa">
             {c?.branches.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
-          <button className="botao primario" disabled={!c || !produto || !comTag.length || rodando !== null || !branch} onClick={() => rodar(null)}>
+          <button className="botao primario" disabled={!c || !filtrados.length || rodando !== null || !branch} onClick={() => rodar(null)}>
             <Icone nome="execucoes" />
-            {rodando === '*' ? 'Disparando…' : `Rodar todos${comTag.length ? ` (${comTag.length})` : ''}`}
+            {rodando === '*' ? 'Disparando…' : `${escolhidas.length ? 'Rodar filtrados' : 'Rodar todos'}${filtrados.length ? ` (${filtrados.length})` : ''}`}
           </button>
         </div>
       </div>
 
       {catalogo.erro && <div className="aviso erro">{catalogo.erro}</div>}
-      {retorno && <div className={`aviso ${retorno.tipo}`} role="status">{retorno.texto}</div>}
-
-      <div className="pilulas produtos" role="tablist" aria-label="Produto">
-        {c?.produtos.map((p) => (
-          <button key={p.id} role="tab" aria-selected={produto === p.id} className="pilula grande" aria-pressed={produto === p.id} onClick={() => { setProduto(p.id); setTag(null); setBusca(''); }}>
-            {p.nome}
-            <span className="contagem">{c.casos.filter((x) => x.produto === p.id).length}</span>
-          </button>
-        ))}
-      </div>
-
-      {c && c.casos.length === 0 && !catalogo.carregando && (
-        <div className="vazio">
-          A lista de casos ainda não foi gerada. Rode o workflow <strong>Casos de teste</strong> na aba Actions do backoffice_qa e atualize esta página.
+      {retorno && (
+        <div className={`aviso ${retorno.tipo}`} role="status">
+          {retorno.texto}{' '}
+          {retorno.tipo === 'ok' && <Link to="/historico">Acompanhar no Histórico</Link>}
         </div>
       )}
 
-      {c && c.casos.length > 0 && (
+      {c && !doProduto.length && !catalogo.carregando && (
+        <div className="vazio">
+          Ainda não há casos de {nomeProduto} na lista. Rode o workflow <strong>Casos de teste</strong> na aba Actions do backoffice_qa e atualize esta página.
+        </div>
+      )}
+
+      {doProduto.length > 0 && (
         <>
+          <div className="filtros-grupos">
+            {tipos.length > 0 && (
+              <div className="filtro-linha">
+                <span className="filtro-rotulo" id="rot-tipo">Tipo de teste</span>
+                <div className="pilulas" role="group" aria-labelledby="rot-tipo">
+                  {tipos.map(([t, n]) => chip(t, n, tipo, setTipo))}
+                </div>
+              </div>
+            )}
+            {modulos.length > 0 && (
+              <div className="filtro-linha">
+                <span className="filtro-rotulo" id="rot-modulo">Módulo</span>
+                <div className="pilulas" role="group" aria-labelledby="rot-modulo">
+                  {modulos.map(([t, n]) => chip(t, n, modulo, setModulo))}
+                </div>
+              </div>
+            )}
+          </div>
           <div className="barra-filtros">
             <input className="entrada compacta" type="search" placeholder="Buscar por ID ou nome do caso" aria-label="Buscar caso" value={busca} onChange={(e) => setBusca(e.target.value)} />
-            <div className="pilulas" role="group" aria-label="Filtrar por tag">
-              <button className="pilula" aria-pressed={tag === null} onClick={() => setTag(null)}>Todos</button>
-              {tags.map((t) => (
-                <button key={t} className="pilula" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)}>@{t}</button>
-              ))}
-            </div>
+            {(tipo || modulo) && <button className="botao fantasma" onClick={() => { setTipo(null); setModulo(null); }}>Limpar filtros</button>}
           </div>
 
           <div className="lista-casos">
@@ -150,66 +166,14 @@ function CasosDeTeste({ aoDisparar }: { aoDisparar: () => void }) {
 }
 
 export function Execucoes() {
-  const execucoes = useDados(() => api.execucoes(), 15_000);
-  const lista = execucoes.dados?.execucoes ?? [];
-
+  const { produto } = useParams();
+  const atual = PRODUTOS.find((p) => p.id === produto);
+  if (!atual) return <Navigate to={`/execucoes/${PRODUTOS[0].id}`} replace />;
   return (
     <>
-      <Topo titulo="Execuções" descricao="Rode os casos de teste do automation_qa e acompanhe o resultado no GitHub Actions.">
-        <button className="botao" onClick={execucoes.recarregar}><Icone nome="atualizar" />Atualizar</button>
-      </Topo>
-
+      <Topo titulo={`Execuções · ${atual.nome}`} descricao="Escolha os casos de teste do produto e rode no GitHub Actions. O resultado fica no Histórico." />
       <div className="grade">
-        <CasosDeTeste aoDisparar={() => window.setTimeout(execucoes.recarregar, 4000)} />
-
-        <section className="cartao" style={{ padding: '14px 6px' }}>
-          <div className="cartao-cabeca" style={{ padding: '0 12px' }}>
-            <h2>Execuções recentes</h2>
-            <span className="sub">atualiza sozinho</span>
-          </div>
-          {execucoes.erro && <div className="aviso erro" style={{ margin: '0 12px 12px' }}>{execucoes.erro}</div>}
-          <table className="tabela">
-            <thead>
-              <tr>
-                <th>Execução</th>
-                <th>Status</th>
-                {MODO === 'api' && <th className="ocultar-mobile">Resultado</th>}
-                <th className="ocultar-mobile">Origem</th>
-                <th className="num ocultar-mobile">Duração</th>
-                <th className="num">Relatório</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.map((e) => (
-                <tr key={e.id}>
-                  <td>
-                    <div style={{ fontWeight: 500 }}>#{e.numero} <span className="mono fraco">{e.filtro ?? 'tudo'}</span></div>
-                    <div className="fraco" style={{ fontSize: 12 }}>
-                      {dataHora(e.inicio)} · <span className="mono">{e.branch}</span>{e.disparadoPor ? ` · ${e.disparadoPor}` : ''}
-                    </div>
-                  </td>
-                  <td><SeloExecucao status={e.status} /></td>
-                  {MODO === 'api' && <td className="ocultar-mobile"><ResumoTestes resumo={e.resumo} /></td>}
-                  <td className="medio sem-quebra ocultar-mobile">{ORIGEM[e.origem]}</td>
-                  <td className="num mono ocultar-mobile">{duracao(e.duracaoS)}</td>
-                  <td className="num">
-                    <div style={{ display: 'inline-flex', gap: 4 }}>
-                      {e.relatorioDisponivel && (
-                        <a className="botao fantasma" style={{ height: 30, padding: '0 8px' }} href={e.urlRelatorio} target="_blank" rel="noreferrer" title={MODO === 'github' ? 'Relatório do Playwright (artifact no GitHub)' : 'Abrir relatório do Playwright'} aria-label="Abrir relatório do Playwright">
-                          <Icone nome="relatorio" />
-                        </a>
-                      )}
-                      <a className="botao fantasma" style={{ height: 30, padding: '0 8px' }} href={e.urlGithub} target="_blank" rel="noreferrer" title="Abrir no GitHub" aria-label="Abrir no GitHub">
-                        <Icone nome="externo" />
-                      </a>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!execucoes.carregando && !lista.length && <div className="vazio">Nenhuma execução encontrada no GitHub Actions.</div>}
-        </section>
+        <CasosDoProduto produto={atual.id} />
       </div>
     </>
   );

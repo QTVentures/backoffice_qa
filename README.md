@@ -61,7 +61,7 @@ Para ver execuções reais, coloque um `GITHUB_TOKEN` no `api/.env` (fine-graine
 | GET | `/api/incidentes` | quedas dos últimos 30 dias e as abertas |
 | GET | `/api/catalogo` | produtos, suítes e branches para disparo |
 | GET | `/api/execucoes` | runs do workflow E2E com resumo |
-| POST | `/api/execucoes` | dispara o workflow (`{produto, tag, branch}`) |
+| POST | `/api/execucoes` | dispara o workflow (`{produto, tags[], caso, branch}`) |
 | GET | `/api/execucoes/{id}/relatorio/` | relatório HTML do Playwright (atrás do login) |
 | GET | `/api/saude` | para monitor externo |
 
