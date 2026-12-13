@@ -21,6 +21,7 @@ try {
 if (Config::texto('GITHUB_TOKEN') !== '') {
     try {
         echo 'Execuções sincronizadas: ', Execucoes::sincronizarResumos(), "\n";
+        if (Execucoes::sincronizarCasos()) echo "Lista de casos atualizada.\n";
     } catch (Throwable $e) {
         fwrite(STDERR, "Execuções: {$e->getMessage()}\n");
     }

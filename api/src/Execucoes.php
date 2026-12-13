@@ -105,33 +105,74 @@ final class Execucoes
         }
     }
 
+    /** Catálogo de casos gravado por sincronizarCasos(); vazio até o workflow Casos rodar pela primeira vez. */
+    public static function casos(): array
+    {
+        $arquivo = self::arquivoCasos();
+        $lista = is_file($arquivo) ? json_decode((string) file_get_contents($arquivo), true) : null;
+        $catalogo = Config::catalogo();
+        return [
+            'geradoEm' => $lista['geradoEm'] ?? null,
+            'produtos' => $catalogo['produtos'],
+            'casos' => $lista['casos'] ?? [],
+            'branches' => $catalogo['branches'],
+        ];
+    }
+
+    private static function arquivoCasos(): string
+    {
+        return dirname(Config::caminho('PASTA_RELATORIOS', './dados/relatorios')) . '/casos.json';
+    }
+
     /**
-     * Monta o filtro de tags a partir do catálogo. Só aceita valores do catálogo: o workflow
-     * interpola o input direto no shell, então texto livre aqui seria injeção de comando no CI.
+     * Valida o pedido contra o catálogo e monta o filtro. O workflow recebe o filtro por variável de
+     * ambiente, mas só aceitamos produtos, tags e títulos de casos que já existem no catálogo.
      */
     public static function disparar(array $usuario, array $pedido): void
     {
-        $catalogo = Config::catalogo();
-        $tags = array_column($catalogo['tags'], 'tag');
+        $catalogo = self::casos();
         $produtos = array_column($catalogo['produtos'], 'tag', 'id');
 
-        $tag = (string) ($pedido['tag'] ?? '');
         $branch = (string) ($pedido['branch'] ?? '');
-        $produto = $pedido['produto'] ?? null;
-        if (!in_array($tag, $tags, true)) throw new ErroHttp(422, 'Suíte inválida.');
+        $produto = (string) ($pedido['produto'] ?? '');
+        $tag = $pedido['tag'] ?? null;
+        $caso = $pedido['caso'] ?? null;
         if (!in_array($branch, $catalogo['branches'], true)) throw new ErroHttp(422, 'Branch inválido.');
-        if ($produto !== null && !isset($produtos[$produto])) throw new ErroHttp(422, 'Produto inválido.');
+        if (!isset($produtos[$produto])) throw new ErroHttp(422, 'Produto inválido.');
 
-        // Playwright usa o --grep como regex: os lookaheads exigem as duas tags, em qualquer ordem.
-        $filtro = $produto === null ? $tag : "(?=.*{$produtos[$produto]})(?=.*$tag)";
-        $rotulo = $produto === null ? $tag : "{$produtos[$produto]} $tag";
+        if ($caso !== null) {
+            $existe = array_filter($catalogo['casos'], fn ($c) => $c['produto'] === $produto && $c['tituloCompleto'] === $caso);
+            if (!$existe) throw new ErroHttp(422, 'Caso de teste não encontrado na lista.');
+            // Playwright usa o --grep como regex: o título vai escapado.
+            $filtro = preg_quote((string) $caso, '/');
+            $rotulo = (string) $caso;
+        } else {
+            $tagsValidas = array_unique(array_merge(...array_map(fn ($c) => $c['tags'], $catalogo['casos'] ?: [['tags' => []]])));
+            if ($tag !== null && !in_array(ltrim((string) $tag, '@'), $tagsValidas, true)) throw new ErroHttp(422, 'Tag inválida.');
+            // Os lookaheads exigem as duas tags, em qualquer ordem.
+            $filtro = $tag === null ? $produtos[$produto] : "(?=.*{$produtos[$produto]})(?=.*" . $tag . ')';
+            $rotulo = $tag === null ? $produtos[$produto] : "{$produtos[$produto]} $tag";
+        }
 
         GitHub::post('/repos/' . GitHub::repo() . '/actions/workflows/' . GitHub::workflow() . '/dispatches', [
             'ref' => $branch,
             'inputs' => ['grep' => $filtro],
         ]);
-        Db::executar('INSERT INTO disparos (usuario_id, filtro, branch, em) VALUES (?, ?, ?, ?)', [$usuario['id'], $rotulo, $branch, Db::agora()]);
+        Db::executar('INSERT INTO disparos (usuario_id, filtro, branch, em) VALUES (?, ?, ?, ?)', [$usuario['id'], mb_substr($rotulo, 0, 250), $branch, Db::agora()]);
         @unlink(Config::caminho('PASTA_RELATORIOS', './dados/relatorios') . '/../cache-runs.json');
+    }
+
+    /** Chamado pelo cron: baixa o casos.json que o workflow Casos grava no branch dados-casos. */
+    public static function sincronizarCasos(): bool
+    {
+        $arquivo = self::arquivoCasos();
+        if (is_file($arquivo) && filemtime($arquivo) > time() - 3600) return false;
+        $repo = Config::texto('GITHUB_REPO_DADOS', 'QTVentures/backoffice_qa');
+        $json = GitHub::raw("/repos/$repo/contents/casos.json?ref=dados-casos");
+        if (!is_array(json_decode($json, true))) throw new ErroHttp(502, 'casos.json inválido.');
+        @mkdir(dirname($arquivo), 0770, true);
+        file_put_contents($arquivo, $json);
+        return true;
     }
 
     /** Chamado pelo cron: grava o resumo (passou/falhou) dos runs concluídos que ainda não têm. */

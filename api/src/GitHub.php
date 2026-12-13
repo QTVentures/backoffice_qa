@@ -21,6 +21,22 @@ final class GitHub
         return self::chamar('GET', $caminho);
     }
 
+    /** Conteúdo bruto de um arquivo (Contents API com Accept raw). */
+    public static function raw(string $caminho): string
+    {
+        $ch = curl_init('https://api.github.com' . $caminho);
+        curl_setopt_array($ch, [
+            CURLOPT_HTTPHEADER => array_merge(self::cabecalhos(), ['Accept: application/vnd.github.raw+json']),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 20,
+        ]);
+        $corpo = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        if ($corpo === false || $status >= 400) throw new ErroHttp(502, "GitHub respondeu $status ao ler $caminho.");
+        return $corpo;
+    }
+
     public static function post(string $caminho, array $corpo): array
     {
         return self::chamar('POST', $caminho, $corpo);
