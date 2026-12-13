@@ -135,7 +135,7 @@ final class Execucoes
 
         $branch = (string) ($pedido['branch'] ?? '');
         $produto = (string) ($pedido['produto'] ?? '');
-        $tag = $pedido['tag'] ?? null;
+        $tags = $pedido['tags'] ?? [];
         $caso = $pedido['caso'] ?? null;
         if (!in_array($branch, $catalogo['branches'], true)) throw new ErroHttp(422, 'Branch inválido.');
         if (!isset($produtos[$produto])) throw new ErroHttp(422, 'Produto inválido.');
@@ -148,10 +148,15 @@ final class Execucoes
             $rotulo = (string) $caso;
         } else {
             $tagsValidas = array_unique(array_merge(...array_map(fn ($c) => $c['tags'], $catalogo['casos'] ?: [['tags' => []]])));
-            if ($tag !== null && !in_array(ltrim((string) $tag, '@'), $tagsValidas, true)) throw new ErroHttp(422, 'Tag inválida.');
-            // Os lookaheads exigem as duas tags, em qualquer ordem.
-            $filtro = $tag === null ? $produtos[$produto] : "(?=.*{$produtos[$produto]})(?=.*" . $tag . ')';
-            $rotulo = $tag === null ? $produtos[$produto] : "{$produtos[$produto]} $tag";
+            if (!is_array($tags) || count($tags) > 5) throw new ErroHttp(422, 'Tags inválidas.');
+            $tags = array_values(array_unique(array_map(fn ($t) => ltrim((string) $t, '@'), $tags)));
+            foreach ($tags as $t) {
+                if (!in_array($t, $tagsValidas, true)) throw new ErroHttp(422, 'Tag inválida.');
+            }
+            // Os lookaheads exigem todas as tags, em qualquer ordem.
+            $todas = array_merge([$produtos[$produto]], array_map(fn ($t) => "@$t", $tags));
+            $filtro = $tags ? implode('', array_map(fn ($t) => "(?=.*$t)", $todas)) : $produtos[$produto];
+            $rotulo = implode(' ', $todas);
         }
 
         GitHub::post('/repos/' . GitHub::repo() . '/actions/workflows/' . GitHub::workflow() . '/dispatches', [

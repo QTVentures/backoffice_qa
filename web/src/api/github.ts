@@ -223,16 +223,16 @@ const escapar = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
  * Playwright usa o --grep como regex. Um caso: o título completo, escapado. Produto inteiro: a tag
- * do produto e, se houver, a tag da suíte (lookaheads exigem as duas, em qualquer ordem).
+ * do produto e as tags escolhidas (lookaheads exigem todas, em qualquer ordem).
  * O workflow passa o valor por variável de ambiente, então nada aqui vira comando de shell.
  */
 function montarFiltro(nova: NovaExecucao): string {
   if (nova.caso) return escapar(nova.caso);
   const produto = PRODUTOS.find((p) => p.id === nova.produto);
   if (!produto) throw new ErroApi(422, 'Produto inválido.');
-  if (!nova.tag) return produto.tag;
-  if (!/^@[\w-]+$/.test(nova.tag)) throw new ErroApi(422, 'Tag inválida.');
-  return `(?=.*${produto.tag})(?=.*${nova.tag})`;
+  if (!nova.tags.length) return produto.tag;
+  if (!nova.tags.every((t) => /^[\w-]+$/.test(t))) throw new ErroApi(422, 'Tag inválida.');
+  return [produto.tag, ...nova.tags.map((t) => `@${t}`)].map((t) => `(?=.*${t})`).join('');
 }
 
 // ---------- Fonte ----------

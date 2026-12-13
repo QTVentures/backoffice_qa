@@ -20,6 +20,7 @@ export const GITHUB = {
 export const PRODUTOS = [
   { id: 'brcpix', nome: 'BrcPix', tag: '@brcpix' },
   { id: 'globaldex', nome: 'GlobalDex', tag: '@globaldex' },
+  { id: 'verticos', nome: 'Verticos', tag: '@verticos' },
 ];
 
 export const BRANCHES_PREFERIDOS = ['develop', 'main'];
