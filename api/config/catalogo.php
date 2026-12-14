@@ -4,6 +4,7 @@ return [
     'produtos' => [
         ['id' => 'brcpix', 'nome' => 'BrcPix', 'tag' => '@brcpix'],
         ['id' => 'globaldex', 'nome' => 'GlobalDex', 'tag' => '@globaldex'],
+        ['id' => 'verticos', 'nome' => 'Verticos', 'tag' => '@verticos'],
     ],
     'branches' => ['main', 'develop'],
 ];

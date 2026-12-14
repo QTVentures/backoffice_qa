@@ -39,7 +39,7 @@ O front é o mesmo; o modo vem de `VITE_MODO` no build.
 
 ## Execuções: produto e casos de teste
 
-A tela de Execuções mostra um produto por vez, com a lista dos casos de teste dele. Cada caso tem o botão **Rodar**, e **Rodar todos** roda o produto inteiro (ou só a tag escolhida, como `@smoke`). O branch do automation_qa fica no seletor ao lado.
+A tela de Execuções tem um item de menu por produto (BrcPix, GlobalDex, Verticos), com a lista dos casos de teste dele. Cada caso tem o botão **Rodar**, e **Rodar todos** roda o produto inteiro, ou só os casos do **Tipo de teste** (caminhos críticos, regressivo...) e do **Módulo** (Pix, Boleto...) escolhidos. O que já rodou fica na tela **Histórico**. Os nomes amigáveis das tags estão em `web/src/config/rotulos.ts`.
 
 - A lista vem do workflow **Casos de teste** (`casos.yml`): a cada 3 horas ele faz `playwright test --list` no automation_qa (branch `develop`) e grava `casos.json` no branch `dados-casos`. Nenhum teste roda nessa etapa. Para atualizar na hora, rode o workflow em Actions.
 - Um caso roda com o título completo dele no `--grep` (escapado como regex). Produto inteiro roda com a tag do produto.

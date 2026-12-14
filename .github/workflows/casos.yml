@@ -55,6 +55,10 @@ jobs:
           GLOBALDEX_PADRAO_EMAIL: listagem
           GLOBALDEX_PADRAO_SENHA: listagem
           GLOBALDEX_PADRAO_TOTP_SECRET: JBSWY3DPEHPK3PXP
+          VERTICOS_ADMIN_EMAIL: listagem
+          VERTICOS_ADMIN_SENHA: listagem
+          VERTICOS_GERENTE_COBRANCA_EMAIL: listagem
+          VERTICOS_GERENTE_COBRANCA_SENHA: listagem
           PW_SILENCIAR_AVISOS: '1'
 
       - name: Montar casos.json

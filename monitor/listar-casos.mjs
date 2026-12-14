@@ -15,6 +15,7 @@ if (!entrada || !saida) {
 const PRODUTOS = [
   { id: 'brcpix', nome: 'BrcPix', tag: '@brcpix' },
   { id: 'globaldex', nome: 'GlobalDex', tag: '@globaldex' },
+  { id: 'verticos', nome: 'Verticos', tag: '@verticos' },
 ];
 
 // "CT-S07 | título", "BOL-007: título", "PIX-001/002/003: título", "LOG-001 (stage): título".

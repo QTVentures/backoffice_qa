@@ -95,6 +95,14 @@ button, input, select { font: inherit; color: inherit; }
 .item-menu.ativo::before { top: -18px; border-bottom-right-radius: 18px; box-shadow: 6px 6px 0 6px var(--fundo); }
 .item-menu.ativo::after { bottom: -18px; border-top-right-radius: 18px; box-shadow: 6px -6px 0 6px var(--fundo); }
 .rotulo-menu { transition: opacity 0.2s; }
+.grupo-menu { display: flex; flex-direction: column; gap: 4px; }
+.grupo-titulo { height: 40px; margin-bottom: 0; color: rgba(231, 232, 238, 0.78); cursor: default; }
+.grupo-titulo:hover { background: transparent; color: rgba(231, 232, 238, 0.78); }
+.subitem { height: 38px; margin-left: 20px; padding-left: 12px; gap: 12px; font-size: 13.5px; }
+.subitem .inicial { width: 22px; height: 22px; flex: none; border-radius: 7px; display: grid; place-items: center; font-size: 11.5px; font-weight: 600; background: rgba(255, 255, 255, 0.12); color: #fff; }
+.subitem.ativo .inicial { background: var(--ok); color: var(--fundo); }
+.casca.recolhida .subitem { margin-left: 0; padding-left: 14px; }
+@media (max-width: 800px) { .subitem { margin-left: 0; padding-left: 14px; } }
 
 .lateral-rodape { margin-top: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 14px; }
 .botao-lateral {
@@ -329,3 +337,8 @@ select.entrada.compacta { min-width: 120px; }
 .caso-id { color: var(--texto-2); }
 .caso-titulo { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .caso { grid-template-columns: 1fr auto; } .caso-id { grid-column: 1 / -1; } }
+
+.filtros-grupos { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.filtro-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.filtro-rotulo { min-width: 96px; color: var(--texto-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.pilula .contagem { margin-left: 4px; }
