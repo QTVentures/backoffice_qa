@@ -83,7 +83,7 @@ export function Layout() {
           </button>
           <div className="marca">
             <span className="marca-logo"><Icone nome="uptime" tamanho={16} /></span>
-            <span>Testa Aí<small>Backoffice do Squad QA</small></span>
+            <span>Testa Aí</span>
           </div>
         </div>
       </aside>
