@@ -22,7 +22,7 @@ Uptime e lista de casos são arquivos públicos do repositório e o navegador l�
    ```
    supabase login
    supabase link --project-ref <ref do projeto>
-   supabase secrets set GITHUB_TOKEN=<o token do passo 4>
+   supabase secrets set GITHUB_TOKEN=<o token do passo 4>   # só o valor, sem aspas, espaço ou texto extra
    supabase functions deploy github
    ```
 6. No GitHub, em **Settings → Secrets and variables → Actions → Variables** do `backoffice_qa`, crie `SUPABASE_URL` (Project Settings → API → Project URL) e `SUPABASE_ANON_KEY` (a chave *anon public*). Rode o workflow **Deploy (GitHub Pages)**.
