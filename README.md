@@ -3,6 +3,7 @@
 **Testa Aí** é o backoffice do **Squad QA**: uptime das aplicações com histórico e alerta, e disparo/acompanhamento dos testes E2E do [`automation_qa`](https://github.com/qtventures/automation_qa) pela tela, com o relatório do Playwright.
 
 - **Hoje no ar pelo GitHub Pages**: o front fala direto com a API do GitHub (token de cada QA) e o uptime roda num workflow agendado. Veja [`docs/github-pages.md`](docs/github-pages.md).
+- **Login por e-mail e senha, sem servidor pago**: Supabase gratuito guarda as contas e o token do GitHub. Veja [`docs/supabase.md`](docs/supabase.md).
 - Arquitetura completa (com a API PHP para a HostGator) e escopo da V1: [`docs/arquitetura.md`](docs/arquitetura.md)
 - Deploy na HostGator: [`docs/deploy-hostgator.md`](docs/deploy-hostgator.md)
 

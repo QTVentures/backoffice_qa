@@ -33,6 +33,11 @@ jobs:
       - run: npm run build
         env:
           VITE_MODO: github
+          # Login por e-mail e senha (Supabase): defina as variáveis SUPABASE_URL e SUPABASE_ANON_KEY em
+          # Settings > Secrets and variables > Actions > Variables. Sem elas, o login é pelo token do GitHub.
+          # Os dois valores são públicos por desenho (a chave anon só vale com as regras do banco).
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
           # Com domínio próprio apontado para o Pages, troque para '/'.
           VITE_BASE: /${{ github.event.repository.name }}/
       - uses: actions/upload-pages-artifact@v3

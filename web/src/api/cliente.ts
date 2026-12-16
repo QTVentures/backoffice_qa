@@ -1,6 +1,7 @@
 import type { App, CatalogoCasos, Credenciais, Execucao, Incidente, NovaExecucao, PontoLatencia, Usuario } from './tipos';
 import { MODO } from '../config/ambiente';
 import { apiGithub } from './github';
+import { apiSupabase } from './supabase';
 
 import { ErroApi } from './erro';
 
@@ -47,4 +48,4 @@ export const apiPhp = {
 
 export type FonteDeDados = typeof apiPhp;
 
-export const api: FonteDeDados = MODO === 'api' ? apiPhp : apiGithub;
+export const api: FonteDeDados = MODO === 'api' ? apiPhp : MODO === 'supabase' ? apiSupabase : apiGithub;
