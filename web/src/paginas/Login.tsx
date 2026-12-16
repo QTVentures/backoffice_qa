@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSessao } from '../api/Sessao';
 import { Icone, type NomeIcone } from '../componentes/Icone';
 import { RedeAnimada } from '../componentes/RedeAnimada';
+import { criarConta } from '../api/supabase';
 import { GITHUB, MODO } from '../config/ambiente';
 
 // Blocos coloridos na grade do topo (coluna, linha, cor, ícone), como na referência de login.
@@ -26,6 +27,9 @@ export function Login() {
   const [lembrar, setLembrar] = useState(true);
   const [verSenha, setVerSenha] = useState(false);
   const porToken = MODO === 'github';
+  const [criando, setCriando] = useState(false); // só no modo Supabase
+  const [nome, setNome] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
@@ -34,8 +38,17 @@ export function Login() {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setErro(null);
+    setAviso(null);
     setEnviando(true);
     try {
+      if (criando) {
+        if (senha.length < 8) throw new Error('A senha precisa de pelo menos 8 caracteres.');
+        await criarConta(nome.trim(), email.trim(), senha);
+        setCriando(false);
+        setSenha('');
+        setAviso('Conta criada. Um administrador precisa aprovar o seu acesso. Depois disso, é só entrar com o mesmo e-mail e senha.');
+        return;
+      }
       await entrar(porToken ? { token, lembrar } : { email: email.trim(), senha });
       navegar((local.state as { de?: string } | null)?.de ?? '/', { replace: true });
     } catch (err) {
@@ -66,6 +79,7 @@ export function Login() {
         <h1>Entrar no Testa Aí</h1>
         <p className="sub">Backoffice do Squad QA</p>
         {erro && <div className="aviso erro" role="alert">{erro}</div>}
+        {aviso && <div className="aviso ok" role="status">{aviso}</div>}
         {porToken ? (
           <>
             <div className="campo">
@@ -84,6 +98,12 @@ export function Login() {
           </>
         ) : (
           <>
+          {criando && (
+            <div className="campo">
+              <label htmlFor="nome">Nome</label>
+              <input id="nome" className="entrada" autoComplete="name" required value={nome} onChange={(e) => setNome(e.target.value)} />
+            </div>
+          )}
           <div className="campo">
             <label htmlFor="email">E-mail</label>
             <input id="email" className="entrada" type="email" autoComplete="username" placeholder="voce@empresa.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -91,7 +111,7 @@ export function Login() {
           <div className="campo">
             <label htmlFor="senha">Senha</label>
             <div className="entrada-com-acao">
-              <input id="senha" className="entrada" type={verSenha ? 'text' : 'password'} autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
+              <input id="senha" className="entrada" type={verSenha ? 'text' : 'password'} autoComplete={criando ? 'new-password' : 'current-password'} required value={senha} onChange={(e) => setSenha(e.target.value)} />
               <button type="button" className="acao-entrada" onClick={() => setVerSenha((v) => !v)} aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'} aria-pressed={verSenha}>
                 <Icone nome={verSenha ? 'olhoFechado' : 'olho'} tamanho={17} />
               </button>
@@ -99,8 +119,8 @@ export function Login() {
           </div>
           </>
         )}
-        <button className="botao primario largo" disabled={enviando || (porToken ? !token : !email || !senha)}>
-          {enviando ? 'Entrando…' : 'Entrar'}
+        <button className="botao primario largo" disabled={enviando || (porToken ? !token : !email || !senha || (criando && !nome.trim()))}>
+          {criando ? (enviando ? 'Criando…' : 'Criar conta') : enviando ? 'Entrando…' : 'Entrar'}
         </button>
         <hr className="login-divisor" />
         {porToken ? (
@@ -114,7 +134,16 @@ export function Login() {
             </ol>
           </details>
         ) : (
-          <p className="login-rodape">Acesso só para o Squad QA. Sem conta ou esqueceu a senha? Fale com o administrador.</p>
+          MODO === 'supabase' ? (
+            <p className="login-rodape">
+              {criando ? 'Já tem conta?' : 'Primeiro acesso?'}{' '}
+              <button type="button" className="link-botao" onClick={() => { setCriando((c) => !c); setErro(null); setAviso(null); }}>
+                {criando ? 'Entrar' : 'Criar conta com e-mail da empresa'}
+              </button>
+            </p>
+          ) : (
+            <p className="login-rodape">Acesso só para o Squad QA. Sem conta ou esqueceu a senha? Fale com o administrador.</p>
+          )
         )}
       </form>
     </div>

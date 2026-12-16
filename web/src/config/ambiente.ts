@@ -1,7 +1,14 @@
 // De onde o Testa Aí lê os dados:
 // - 'github' (padrão no GitHub Pages): direto da API do GitHub, com o token de cada QA.
 // - 'api': da API PHP de api/ (para quando estiver na HostGator).
-export const MODO: 'github' | 'api' = import.meta.env.VITE_MODO === 'api' ? 'api' : 'github';
+// - 'supabase': igual ao GitHub Pages, mas o login é por e-mail e senha (Supabase) e o token do GitHub
+//   fica numa Edge Function, não no navegador. Liga quando VITE_SUPABASE_URL e a chave existem.
+export const SUPABASE = {
+  url: ((import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? '').replace(/\/$/, ''),
+  chave: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '',
+};
+export const MODO: 'github' | 'api' | 'supabase' =
+  import.meta.env.VITE_MODO === 'api' ? 'api' : SUPABASE.url && SUPABASE.chave ? 'supabase' : 'github';
 
 export const GITHUB = {
   // Repositório dos testes: workflow, runs e branches vêm daqui.
