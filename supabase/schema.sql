@@ -15,7 +15,8 @@ alter table public.perfis enable row level security;
 drop policy if exists "ler o proprio perfil" on public.perfis;
 create policy "ler o proprio perfil" on public.perfis for select to authenticated using (id = auth.uid());
 
--- Só e-mails destes domínios criam conta. Para liberar outro domínio, acrescente aqui.
+-- Só e-mails destes domínios criam conta. O trigger é "after insert" (perfis aponta para auth.users) e o
+-- raise exception desfaz o cadastro, pois roda na mesma transação.
 create or replace function public.novo_usuario() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -28,7 +29,7 @@ begin
 end $$;
 
 drop trigger if exists ao_criar_usuario on auth.users;
-create trigger ao_criar_usuario before insert on auth.users
+create trigger ao_criar_usuario after insert on auth.users
 for each row execute function public.novo_usuario();
 
 -- Aprovar uma pessoa (ou tornar admin) depois que ela criar a conta:
