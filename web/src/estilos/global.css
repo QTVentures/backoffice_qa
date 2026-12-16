@@ -336,3 +336,5 @@ select.entrada.compacta { min-width: 120px; }
 .filtro-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .filtro-rotulo { min-width: 96px; color: var(--texto-2); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
 .pilula .contagem { margin-left: 4px; }
+.link-botao { background: none; border: 0; padding: 0; color: #b9b7ff; font: inherit; cursor: pointer; text-decoration: underline; }
+.link-botao:hover { color: #fff; }

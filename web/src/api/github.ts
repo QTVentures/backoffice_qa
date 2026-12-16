@@ -1,4 +1,4 @@
-import { BRANCHES_PREFERIDOS, GITHUB, PRODUTOS } from '../config/ambiente';
+import { BRANCHES_PREFERIDOS, GITHUB, MODO, PRODUTOS } from '../config/ambiente';
 import { ErroApi } from './erro';
 import type { App, CatalogoCasos, Caso, Credenciais, DiaUptime, Execucao, Incidente, NovaExecucao, PontoLatencia, StatusApp, Usuario } from './tipos';
 
@@ -20,7 +20,8 @@ function esquecerToken() {
 }
 
 async function gh<T>(caminho: string, init: RequestInit = {}, token = tokenGuardado(), aceitar = 'application/vnd.github+json'): Promise<T> {
-  if (!token) throw new ErroApi(401, 'Entre com seu token do GitHub.');
+  // No modo Supabase só lemos arquivos públicos (dados-uptime e dados-casos), sem token.
+  if (!token && MODO !== 'supabase') throw new ErroApi(401, 'Entre com seu token do GitHub.');
   let resposta: Response;
   try {
     resposta = await fetch(`${API}${caminho}`, {
@@ -28,7 +29,7 @@ async function gh<T>(caminho: string, init: RequestInit = {}, token = tokenGuard
       cache: 'no-store',
       headers: {
         Accept: aceitar,
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         'X-GitHub-Api-Version': '2022-11-28',
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       },
@@ -68,7 +69,7 @@ async function validar(token: string): Promise<Usuario> {
 
 // ---------- Uptime (arquivo gravado pelo workflow monitor/uptime) ----------
 
-interface ArquivoUptime {
+export interface ArquivoUptime {
   atualizadoEm: string;
   apps: { id: string; nome: string; url: string; limiteLentoMs: number }[];
   checagens: Record<string, [number, number | null, 0 | 1][]>; // [epoch s, ms, ok], últimos 7 dias
@@ -78,7 +79,7 @@ interface ArquivoUptime {
 
 let cacheUptime: { em: number; dados: ArquivoUptime } | null = null;
 
-async function lerUptime(): Promise<ArquivoUptime> {
+export async function lerUptime(): Promise<ArquivoUptime> {
   if (cacheUptime && Date.now() - cacheUptime.em < 20_000) return cacheUptime.dados;
   try {
     const dados = await gh<ArquivoUptime>(
@@ -101,13 +102,13 @@ async function lerUptime(): Promise<ArquivoUptime> {
 const DADO_VELHO_S = 45 * 60;
 
 // O id numérico das telas é a posição do app no arquivo (1, 2, 3...).
-const idNumerico = (arquivo: ArquivoUptime, appId: string) => arquivo.apps.findIndex((a) => a.id === appId) + 1;
+export const idNumerico = (arquivo: ArquivoUptime, appId: string) => arquivo.apps.findIndex((a) => a.id === appId) + 1;
 
 function diaUtc(epochMs: number) {
   return new Date(epochMs).toISOString().slice(0, 10);
 }
 
-function montarApps(arquivo: ArquivoUptime): App[] {
+export function montarApps(arquivo: ArquivoUptime): App[] {
   const agora = Date.now() / 1000;
   return arquivo.apps.map((a, i) => {
     const lista = arquivo.checagens[a.id] ?? [];
@@ -144,7 +145,7 @@ function montarApps(arquivo: ArquivoUptime): App[] {
   });
 }
 
-function montarLatencia(arquivo: ArquivoUptime, appNum: number, horas: number): PontoLatencia[] {
+export function montarLatencia(arquivo: ArquivoUptime, appNum: number, horas: number): PontoLatencia[] {
   const app = arquivo.apps[appNum - 1];
   if (!app) return [];
   const desde = Date.now() / 1000 - horas * 3600;
@@ -165,7 +166,7 @@ function montarLatencia(arquivo: ArquivoUptime, appNum: number, horas: number): 
 
 // ---------- Execuções (GitHub Actions do automation_qa) ----------
 
-interface RunGithub {
+export interface RunGithub {
   id: number;
   run_number: number;
   status: string;
@@ -194,7 +195,7 @@ function filtroDoTitulo(run: RunGithub): string | null {
   return grep.replace(/\\(.)/g, '$1');
 }
 
-function montarExecucao(r: RunGithub): Execucao {
+export function montarExecucao(r: RunGithub): Execucao {
   const inicio = r.run_started_at ?? r.created_at;
   const concluido = r.status === 'completed';
   return {
@@ -235,6 +236,30 @@ function montarFiltro(nova: NovaExecucao): string {
   return [produto.tag, ...nova.tags.map((t) => `@${t}`)].map((t) => `(?=.*${t})`).join('');
 }
 
+/** Lista de casos (arquivo público do workflow Casos) + branches do automation_qa. */
+export async function montarCatalogo(branchesDoRepo: Promise<string[]>): Promise<CatalogoCasos> {
+  const [nomes, lista] = await Promise.all([
+    branchesDoRepo,
+    gh<{ geradoEm: string; produtos: CatalogoCasos['produtos']; casos: Caso[] }>(
+      `/repos/${GITHUB.repoDados}/contents/${GITHUB.arquivoCasos}?ref=${GITHUB.branchCasos}`,
+      {},
+      undefined,
+      'application/vnd.github.raw+json',
+    ).catch((e) => {
+      // Antes do primeiro run do workflow Casos o arquivo não existe.
+      if (e instanceof ErroApi && e.status === 404) return null;
+      throw e;
+    }),
+  ]);
+  const preferidos = BRANCHES_PREFERIDOS.filter((b) => nomes.includes(b));
+  return {
+    geradoEm: lista?.geradoEm ?? null,
+    produtos: lista?.produtos ?? PRODUTOS,
+    casos: lista?.casos ?? [],
+    branches: [...preferidos, ...nomes.filter((n) => !preferidos.includes(n)).sort()],
+  };
+}
+
 // ---------- Fonte ----------
 
 export const apiGithub = {
@@ -266,29 +291,7 @@ export const apiGithub = {
     };
   },
 
-  casos: async (): Promise<CatalogoCasos> => {
-    const [branches, lista] = await Promise.all([
-      gh<{ name: string }[]>(`/repos/${GITHUB.repoTestes}/branches?per_page=100`),
-      gh<{ geradoEm: string; produtos: CatalogoCasos['produtos']; casos: Caso[] }>(
-        `/repos/${GITHUB.repoDados}/contents/${GITHUB.arquivoCasos}?ref=${GITHUB.branchCasos}`,
-        {},
-        undefined,
-        'application/vnd.github.raw+json',
-      ).catch((e) => {
-        // Antes do primeiro run do workflow Casos o arquivo não existe.
-        if (e instanceof ErroApi && e.status === 404) return null;
-        throw e;
-      }),
-    ]);
-    const nomes = branches.map((b) => b.name);
-    const preferidos = BRANCHES_PREFERIDOS.filter((b) => nomes.includes(b));
-    return {
-      geradoEm: lista?.geradoEm ?? null,
-      produtos: lista?.produtos ?? PRODUTOS,
-      casos: lista?.casos ?? [],
-      branches: [...preferidos, ...nomes.filter((n) => !preferidos.includes(n)).sort()],
-    };
-  },
+  casos: () => montarCatalogo(gh<{ name: string }[]>(`/repos/${GITHUB.repoTestes}/branches?per_page=100`).then((b) => b.map((x) => x.name))),
   execucoes: async () => {
     const dados = await gh<{ workflow_runs: RunGithub[] }>(`/repos/${GITHUB.repoTestes}/actions/workflows/${GITHUB.workflow}/runs?per_page=40`);
     return { execucoes: dados.workflow_runs.map(montarExecucao) };
