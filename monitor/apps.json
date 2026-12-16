@@ -3,6 +3,7 @@
   "apps": [
     { "id": "brcpix", "nome": "BrcPix", "url": "https://brcpix.to", "limiteLentoMs": 3000 },
     { "id": "globaldex", "nome": "GlobalDex Banking", "url": "https://banking.globaldex.io", "limiteLentoMs": 3000 },
-    { "id": "n2market", "nome": "N2 Market", "url": "https://n2.market", "limiteLentoMs": 3000 }
+    { "id": "n2market", "nome": "N2 Market", "url": "https://n2.market", "limiteLentoMs": 3000 },
+    { "id": "verticos", "nome": "Verticos", "url": "https://app.verticosys.com", "limiteLentoMs": 3000 }
   ]
 }
