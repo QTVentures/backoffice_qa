@@ -5,7 +5,11 @@
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const GITHUB_TOKEN = Deno.env.get('GITHUB_TOKEN')!;
+// trim: um espaço ou quebra de linha colado junto com o token invalida o cabeçalho.
+const GITHUB_TOKEN = (Deno.env.get('GITHUB_TOKEN') ?? '').trim();
+// Token do GitHub só tem caracteres ASCII visíveis. Qualquer outro (aspas curvas, reticências, acento,
+// texto de exemplo colado junto) faz o fetch falhar com "not a valid ByteString".
+const TOKEN_VALIDO = /^[\x21-\x7e]+$/.test(GITHUB_TOKEN);
 const REPO_TESTES = Deno.env.get('REPO_TESTES') ?? 'QTVentures/automation_qa';
 const REPO_DADOS = Deno.env.get('REPO_DADOS') ?? 'QTVentures/backoffice_qa';
 const WORKFLOW = Deno.env.get('WORKFLOW') ?? 'e2e.yml';
@@ -82,6 +86,9 @@ async function disparar(p: Record<string, unknown>): Promise<Response> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return erro(405, 'Método não permitido.');
+  if (!TOKEN_VALIDO) {
+    return erro(500, 'O segredo GITHUB_TOKEN do Supabase está vazio ou tem caracteres que não fazem parte de um token. Cadastre o token de novo, só com o valor.');
+  }
   if (!(await usuarioAprovado(req))) return erro(403, 'Conta sem acesso. Peça a aprovação a um administrador.');
 
   const pedido = (await req.json().catch(() => ({}))) as Record<string, unknown>;
