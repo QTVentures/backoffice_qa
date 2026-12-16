@@ -11,6 +11,11 @@ create table if not exists public.perfis (
 
 alter table public.perfis enable row level security;
 
+-- Projetos novos do Supabase não liberam as tabelas do schema public para a API automaticamente.
+grant usage on schema public to authenticated, service_role;
+grant select on public.perfis to authenticated;
+grant select, update on public.perfis to service_role;
+
 -- Cada pessoa lê só o próprio perfil. Ninguém altera perfis pelo navegador: aprovação é feita no painel.
 drop policy if exists "ler o proprio perfil" on public.perfis;
 create policy "ler o proprio perfil" on public.perfis for select to authenticated using (id = auth.uid());
